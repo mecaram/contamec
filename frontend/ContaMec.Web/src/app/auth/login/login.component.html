@@ -103,6 +103,9 @@
         </div>
 
         <p class="login-error" *ngIf="errorMessage" role="alert">{{ errorMessage }}</p>
+        <p class="login-notice" *ngIf="serverStarting" role="status">
+          El servidor está iniciando, espere un momento…
+        </p>
 
         <button
           type="submit"

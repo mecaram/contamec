@@ -1,7 +1,7 @@
 import { Injectable, NgZone } from '@angular/core';
 import { Router } from '@angular/router';
-import { defer, from, Observable, throwError } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { defer, from, Observable, throwError, timer } from 'rxjs';
+import { catchError, mergeMap, retryWhen } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 
 export interface LoginRequest {
@@ -45,6 +45,10 @@ export class AuthService {
   private activityTrackingStarted = false;
   /** Con actividad, el token se renueva como mucho una vez por este intervalo. */
   private readonly refreshIntervalMs = 2 * 60 * 1000;
+  /** Respuestas de Render mientras la API se está despertando o no está disponible. */
+  private readonly unavailableStatuses = [502, 503, 504];
+  /** Esperas entre reintentos del login (53 s en total), crecientes para que Render no responda 429. */
+  private readonly loginRetryDelaysMs = [3000, 5000, 10000, 15000, 20000];
 
   constructor(
     private readonly router: Router,
@@ -62,6 +66,15 @@ export class AuthService {
   login(body: LoginRequest): Observable<LoginResponse> {
     const url = `${environment.apiBaseUrl}/auth/login`;
     return defer(() => from(this.postLoginJson(url, body))).pipe(
+      retryWhen((errors) =>
+        errors.pipe(
+          mergeMap((err: FetchLoginError, attempt) =>
+            this.unavailableStatuses.includes(err?.status) && attempt < this.loginRetryDelaysMs.length
+              ? timer(this.loginRetryDelaysMs[attempt])
+              : throwError(err)
+          )
+        )
+      ),
       catchError((err: FetchLoginError | { status?: number; message?: string }) => {
         const status = 'status' in err && err.status !== undefined ? err.status : 0;
         if (status === 401) {
@@ -70,6 +83,11 @@ export class AuthService {
         if (status === 403) {
           return throwError(
             new Error(('message' in err && err.message) || 'No es posible iniciar sesión. Comuníquese con el administrador del sistema.')
+          );
+        }
+        if (status === 429 || this.unavailableStatuses.includes(status)) {
+          return throwError(
+            new Error('El servidor no está disponible en este momento. Intente nuevamente en unos minutos.')
           );
         }
         if (status === 0) {

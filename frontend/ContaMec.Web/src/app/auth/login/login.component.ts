@@ -1,5 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { Subscription, timer } from 'rxjs';
+import { finalize } from 'rxjs/operators';
 import { AuthService } from '../auth.service';
 
 @Component({
@@ -7,12 +9,16 @@ import { AuthService } from '../auth.service';
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.scss']
 })
-export class LoginComponent implements OnInit {
+export class LoginComponent implements OnInit, OnDestroy {
   username = '';
   password = '';
   showPassword = false;
   loading = false;
   errorMessage: string | null = null;
+  /** El login está tardando: la API se está despertando y se muestra un aviso. */
+  serverStarting = false;
+  private readonly serverStartingDelayMs = 4000;
+  private loginSubscription?: Subscription;
 
   constructor(
     private readonly auth: AuthService,
@@ -35,6 +41,11 @@ export class LoginComponent implements OnInit {
     this.auth.warmUp();
   }
 
+  ngOnDestroy(): void {
+    // Al salir de la pantalla se cortan los reintentos, para no iniciar sesión después.
+    this.loginSubscription?.unsubscribe();
+  }
+
   toggleShowPassword(): void {
     this.showPassword = !this.showPassword;
   }
@@ -55,7 +66,13 @@ export class LoginComponent implements OnInit {
     }
 
     this.loading = true;
-    this.auth.login({ username: u, password: p }).subscribe({
+    const startingNotice = timer(this.serverStartingDelayMs).subscribe(() => (this.serverStarting = true));
+    this.loginSubscription = this.auth.login({ username: u, password: p }).pipe(
+      finalize(() => {
+        startingNotice.unsubscribe();
+        this.serverStarting = false;
+      })
+    ).subscribe({
       next: (res) => {
         this.auth.saveSession(res);
         this.loading = false;
