@@ -11,7 +11,7 @@ Navegador ──► Frontend Angular (Vercel) ──HTTPS──► API .NET 8 (R
 | Pieza | Tecnología | Hosting |
 |-------|------------|---------|
 | Base de datos | PostgreSQL | Supabase (Session pooler) |
-| API | ASP.NET Core 8, Entity Framework Core + Npgsql, JWT, BCrypt, Swagger | Render (Docker, plan Free) |
+| API | ASP.NET Core 8, Entity Framework Core + Npgsql, JWT, BCrypt, Swagger | Render (Docker, plan Starter) |
 | Frontend | Angular 12 + Angular Material | Vercel |
 
 El código está en GitHub (`mecaram/contamec`). Cada push a `main` redeploya automáticamente:
@@ -79,4 +79,4 @@ Con Node 17 o superior, Angular 12 necesita `NODE_OPTIONS=--openssl-legacy-provi
 ## Notas
 
 - Los scripts de `backend/ContaMec.Api/Scripts/` son de **SQL Server** (versión anterior del proyecto) y no sirven en Supabase. El schema vigente es el de la base de Supabase.
-- En el plan Free de Render, la API se duerme tras ~15 minutos sin uso y la primera petición posterior tarda ~1 minuto.
+- La API usa el plan Starter de Render (pago). En el plan Free se duerme tras ~15 minutos sin uso y la primera petición posterior tarda ~1 minuto.

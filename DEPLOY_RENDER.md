@@ -13,7 +13,7 @@ El frontend corre en Vercel (ver `DEPLOY_VERCEL.md`) y llama a esta API.
 
 1. Entrá a [dashboard.render.com](https://dashboard.render.com) con tu cuenta de GitHub.
 2. **New → Blueprint** → elegí el repo `mecaram/contamec` (rama `main`).
-3. Render lee `render.yaml` y propone el servicio **contamec-api** (plan Free).
+3. Render lee `render.yaml` y propone el servicio **contamec-api** (plan Starter).
 4. Te pide el valor de `ConnectionStrings__DefaultConnection`. Pegá la cadena del Session pooler de Supabase:
 
    ```
@@ -35,6 +35,6 @@ Cada push a `main` que cambie algo en `backend/` redeploya la API automáticamen
 
 ## Notas
 
-- **Plan Free:** el servicio se duerme tras ~15 min sin uso; la primera petición después tarda ~1 minuto en despertar.
+- **Plan Starter:** pago (US$7 por mes). Con el plan Free el servicio se duerme tras ~15 min sin uso y la primera petición después tarda ~1 minuto en despertar.
 - Las variables se cambian en Render → contamec-api → **Environment** (luego **Save, rebuild and deploy**).
 - Si cambia `Jwt__Key`, los usuarios logueados tienen que volver a iniciar sesión.
